@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SUPER CHESS</title>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#100d24;--panel:#1b1738;--line:#342d63;--acc:#8b6cff;--blue:#4cc9ff;--txt:#eeeaff;--mut:#a49dc9;--gold:#ffd166}
+*{box-sizing:border-box;margin:0}
+body{background:radial-gradient(circle at 50% 0,#2a1f66,var(--bg) 60%) fixed;color:var(--txt);font:15px/1.4 system-ui,sans-serif;min-height:100vh;padding:12px 12px 60px}
+h1,h2,.coin,.code{font-family:'Chakra Petch',sans-serif}
+h1{font-size:clamp(40px,11vw,76px);letter-spacing:3px;text-align:center;text-shadow:0 0 30px var(--acc)}
+button,input{font:inherit;color:var(--txt);border-radius:8px;border:1px solid var(--line);padding:10px 14px;background:var(--panel)}
+button{cursor:pointer;transition:.2s}button:hover:enabled{border-color:var(--blue);transform:translateY(-1px)}
+button:disabled{opacity:.4;cursor:default}button.pri{background:var(--acc);border-color:var(--acc);font-weight:700}
+.screen{display:none;max-width:980px;margin:auto;animation:in .35s}.screen.on{display:block}@keyframes in{from{opacity:0;transform:translateY(8px)}}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px}
+#home .box{max-width:360px;margin:22px auto;display:grid;gap:10px}[hidden]{display:none!important}
+.hero{text-align:center;font-size:44px;margin-top:6vh;color:var(--blue)}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:space-between}
+.code{font-size:34px;letter-spacing:8px;color:var(--blue)}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px;margin:12px 0}
+.card{text-align:left}.card.sel{border-color:var(--blue);background:#2d2470}.card small{display:block;color:var(--mut)}
+.coin{color:var(--gold);font-size:22px}
+.layout{display:grid;grid-template-columns:minmax(0,560px) minmax(0,1fr);gap:12px;margin-top:8px}
+html{scrollbar-gutter:stable}
+@media(max-width:760px){.layout{grid-template-columns:minmax(0,1fr)}body{padding:8px 8px 60px}}
+#board{display:grid;width:100%;grid-template-columns:repeat(8,minmax(0,1fr));grid-template-rows:repeat(8,minmax(0,1fr));aspect-ratio:1;border:3px solid var(--line);container-type:inline-size;user-select:none}
+.sq{position:relative;display:flex;align-items:center;justify-content:center;font-size:9.5cqw;line-height:1;cursor:pointer;min-width:0;min-height:0;overflow:hidden;background:#b9b3e0}
+.sq.d{background:#665ca8}.sq.last{box-shadow:inset 0 0 0 99px #ffd16644}.sq.sel{box-shadow:inset 0 0 0 4px var(--gold)}
+.sq.mv::after{content:'';position:absolute;width:28%;height:28%;border-radius:50%;background:#100d2488}
+.sq.tg{box-shadow:inset 0 0 0 4px #00e5ff,inset 0 0 18px #00e5ff;animation:pulse 1s infinite alternate}@keyframes pulse{to{filter:brightness(1.3)}}
+.sq.chk{background:#ff5d73}
+.w{color:#fff;text-shadow:0 0 2px #000,0 0 2px #000,0 2px 3px #000}.b{color:#16102e;text-shadow:0 0 2px #fff8}
+.badge{position:absolute;right:1px;top:1px;font-size:2.8cqw}
+#who,#turn,#status,#log{overflow-wrap:anywhere}
+#snd{position:fixed;right:10px;bottom:10px;z-index:8}
+#log{max-height:240px;overflow:auto;padding-left:22px;margin-top:6px}
+#modal{position:fixed;inset:0;background:#080616cc;display:none;align-items:center;justify-content:center;padding:14px;z-index:5}
+#modal>div{width:min(460px,100%);max-height:90vh;overflow:auto;display:grid;gap:8px;animation:in .25s}
+#toast{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);background:var(--acc);padding:10px 16px;border-radius:8px;display:none;z-index:9;text-align:center;width:max-content;max-width:92vw}
+#bar{display:none;margin:8px 0;border-color:var(--blue)}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<section id="home" class="screen on">
+ <div class="hero">♞︎ ♛︎ ♜︎</div><h1>SUPER CHESS</h1>
+ <p style="text-align:center;color:var(--mut)">Catur online dua pemain dengan kartu spesial</p>
+ <div class="box" id="modes">
+  <button class="pri" id="mSingle">🤖 Singleplayer (lawan Bot)</button>
+  <button class="pri" id="mMulti">🌐 Multiplayer (online)</button>
+  <button id="help">📖 Cara Bermain</button>
+ </div>
+ <div class="box" id="form" hidden>
+  <input id="name" maxlength="16" placeholder="Nama pemain">
+  <div id="fSingle"><select id="level" style="width:100%;padding:10px;background:var(--panel);color:var(--txt);border-radius:8px"><option value="1">Bot mudah</option><option value="2" selected>Bot sedang</option></select></div>
+  <button class="pri" id="solo">Pilih Kartu</button>
+  <button class="pri" id="create">Buat Ruangan</button>
+  <input id="joinCode" inputmode="numeric" maxlength="6" placeholder="Kode 6 digit">
+  <button id="join">Gabung Ruangan</button>
+  <button id="back">Kembali</button>
+ </div>
+</section>
+<section id="lobby" class="screen">
+ <div class="row"><h2>Lobby</h2><button class="leave">Keluar</button></div>
+ <div class="box"><span id="codeLabel">Kode ruangan</span> <div class="code" id="code"></div><div id="players"></div></div>
+ <p style="margin-top:12px">Pilih maksimal 5 kartu (<b id="count">0</b>/5). Harga dibayar saat kartu dipakai.</p>
+ <div class="cards" id="pick"></div>
+ <div class="row"><button class="pri" id="ready">Ready</button><button class="pri" id="start">Mulai Pertandingan</button></div>
+</section>
+<section id="game" class="screen">
+ <div class="row box"><div id="who"></div><div class="coin" id="coin"></div></div>
+ <div class="layout">
+  <div>
+   <div class="row" style="margin-bottom:8px"><b id="turn"></b><button class="pri" id="open">Kartu</button></div>
+   <div id="bar" class="box"></div>
+   <div id="board"></div>
+  </div>
+  <div class="box"><div id="status"></div><h2>Riwayat langkah</h2><ol id="log"></ol>
+   <div class="row"><button id="rematch">Kembali ke Lobby</button><button class="leave">Keluar</button></div></div>
+ </div>
+</section>
+<div id="modal"><div class="box" id="mbody"></div></div>
+<div id="toast" role="status"></div>
+<button id="snd">🔊 Suara</button>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
+<script>
+'use strict';
+// ===== Data =====
+const CARDS={ // [nama, harga, cooldown, deskripsi]
+ shadow:['Shadow Kill',50,4,'Hilangkan bidak lawan (bukan King) berjarak maks. 2 kotak dari bidakmu.'],
+ light:['Lightning Strike',70,6,'Hilangkan bidak lawan (bukan King) yang sebaris, sekolom, atau sediagonal dengan bidakmu.'],
+ armor:['Armor',20,3,'Satu bidakmu kebal dari penghilangan kartu selama 3 giliran lawan.'],
+ life:['Second Life',40,5,'Bidak gugur hidup lagi di kotak tempat ia gugur, jika kosong.'],
+ barrier:['King Barrier',30,5,'King dan 8 kotak di sekitarnya kebal kartu lawan selama 3 giliran lawan.'],
+ swap:['Swap',25,3,'Tukar posisi dua bidakmu.'],
+ rewind:['Time Rewind',75,8,'Batalkan langkah terakhirmu dan balasan lawan. Koin tidak dikembalikan.'],
+ respawn:['Respawn',55,5,'Hidupkan bidak gugur di kotak kosong pada dua baris awalmu.'],
+ bomber:['Bomber Pawn',35,4,'Jadikan Pawn sebagai bomber. Pada giliran berikutnya bisa diledakkan untuk menghilangkan bidak lawan di 8 kotak sekitarnya.']};
+const ICON={k:'♚',q:'♛',r:'♜',b:'♝',n:'♞',p:'♟'},SQ=[];
+for(let r=8;r;r--)for(const f of 'abcdefgh')SQ.push(f+r);
+
+// ===== Logika permainan (dipakai host untuk validasi) =====
+const other=c=>c==='w'?'b':'w', clone=o=>JSON.parse(JSON.stringify(o));
+const xy=s=>[s.charCodeAt(0)-97,+s[1]-1];
+const dist=(a,b)=>Math.max(Math.abs(xy(a)[0]-xy(b)[0]),Math.abs(xy(a)[1]-xy(b)[1]));
+const aligned=(a,b)=>{const x=xy(a)[0]-xy(b)[0],y=xy(a)[1]-xy(b)[1];return !x||!y||Math.abs(x)===Math.abs(y)};
+const kingSq=(ch,c)=>SQ.find(s=>{const p=ch.get(s);return p&&p.type==='k'&&p.color===c});
+function attacked(fen,c){const f=fen.split(' ');f[1]=c;f[3]='-';return new Chess(f.join(' ')).in_check()}
+function newGame(){return{fen:new Chess().fen(),armor:{},bomb:{},bar:{w:0,b:0},dead:{w:[],b:[]},coins:{w:100,b:100},cd:{w:{},b:{}},used:false,stack:[],log:[],over:'',last:[]}}
+const snap=g=>clone({fen:g.fen,armor:g.armor,bomb:g.bomb,bar:g.bar,dead:g.dead,log:g.log,last:g.last});
+
+// Menerapkan efek kartu pada salinan state; null bila target tidak sah
+function apply(g,c,k,a,b){
+ if(!a&&a!==0&&k!=='rewind')return null;
+ const n=clone({...g,stack:[]});n.stack=g.stack.slice();
+ const ch=new Chess(g.fen),e=other(c),at=s=>SQ.includes(s)?ch.get(s):null,p=at(a);
+ const mine=x=>x&&x.color===c, pawnOk=(t,s)=>t!=='p'||(s[1]!=='1'&&s[1]!=='8');
+ const safe=s=>!n.armor[s]&&!(n.bar[e]>0&&dist(s,kingSq(ch,e))<=1);
+ const kill=s=>{const q=ch.remove(s);n.dead[q.color].push({t:q.type,s});delete n.armor[s];delete n.bomb[s]};
+ const revive=(i,s)=>{const d=n.dead[c][i];if(!d||!SQ.includes(s)||ch.get(s)||!pawnOk(d.t,s))return false;ch.put({type:d.t,color:c},s);n.dead[c].splice(i,1);return true};
+ if(k==='shadow'||k==='light'){
+  if(!p||mine(p)||p.type==='k'||!safe(a))return null;
+  if(!SQ.some(s=>mine(at(s))&&(k==='shadow'?dist(s,a)<=2:aligned(s,a))))return null;
+  kill(a);
+ }else if(k==='armor'){
+  if(!mine(p)||p.type==='k'||n.armor[a])return null;n.armor[a]={c,t:3};
+ }else if(k==='barrier'){
+  if(!mine(p)||p.type!=='k'||n.bar[c])return null;n.bar[c]=3;
+ }else if(k==='bomber'){
+  if(!mine(p)||p.type!=='p'||n.bomb[a])return null;n.bomb[a]=c;
+ }else if(k==='boom'){
+  if(!mine(p)||n.bomb[a]!==c)return null;
+  const v=SQ.filter(s=>dist(s,a)===1&&at(s)&&at(s).color===e&&at(s).type!=='k'&&safe(s));
+  if(!v.length)return null;v.forEach(kill);kill(a);
+ }else if(k==='swap'){
+  const q=at(b);if(!mine(p)||!mine(q)||p.type===q.type||!pawnOk(p.type,b)||!pawnOk(q.type,a))return null;
+  ch.remove(a);ch.remove(b);ch.put(p,b);ch.put(q,a);
+  for(const m of [n.armor,n.bomb]){const x=m[a],y=m[b];delete m[a];delete m[b];if(x)m[b]=x;if(y)m[a]=y}
+ }else if(k==='life'){
+  let i=n.dead[c].length-1;while(i>=0&&n.dead[c][i].s!==a)i--;
+  if(!revive(i,a))return null;
+ }else if(k==='respawn'){
+  if(!b||!(c==='w'?'12':'78').includes(b[1])||!revive(a,b))return null;
+ }else if(k==='rewind'){
+  if(g.stack.length<2)return null;
+  n.stack.length-=1;Object.assign(n,n.stack.pop());
+ }else return null;
+ if(k!=='rewind'){ // susun ulang FEN, perbarui hak rokade, hapus en passant
+  const f=g.fen.split(' ');f[0]=ch.fen().split(' ')[0];
+  const has=(s,t,col)=>{const x=ch.get(s);return x&&x.type===t&&x.color===col};
+  f[2]=[...f[2]].filter(r=>{const col=r<'a'?'w':'b',y=col==='w'?1:8;return has('e'+y,'k',col)&&has((r.toLowerCase()==='k'?'h':'a')+y,'r',col)}).join('')||'-';
+  f[3]='-';n.fen=f.join(' ');
+ }
+ // Kartu tidak boleh memberi skak, membuka King sendiri, atau menghabiskan langkah
+ if(attacked(n.fen,e)||(!attacked(g.fen,c)&&attacked(n.fen,c))||!new Chess(n.fen).moves().length)return null;
+ return n;
+}
+// Semua pilihan sah untuk langkah pertama (a) atau kedua (b)
+function targets(g,c,k,a){
+ const ch=new Chess(g.fen),own=SQ.filter(s=>{const p=ch.get(s);return p&&p.color===c});
+ const second=k==='swap'?own:SQ.filter(s=>!ch.get(s));
+ if(a!==undefined)return second.filter(b=>apply(g,c,k,a,b));
+ const list=k==='respawn'?g.dead[c].map((d,i)=>i):k==='swap'?own:SQ;
+ return list.filter(x=>k==='swap'||k==='respawn'?second.some(b=>apply(g,c,k,x,b)):apply(g,c,k,x));
+}
+function why(g,hand,c,k){ // alasan kartu tidak bisa dipakai
+ if(g.over)return'Pertandingan selesai';
+ if(new Chess(g.fen).turn()!==c)return'Bukan giliranmu';
+ if(g.used)return'Sudah memakai kartu di giliran ini';
+ if(k==='boom')return'';
+ if(!hand.includes(k))return'Kartu tidak dimiliki';
+ if(g.cd[c][k])return'Cooldown '+g.cd[c][k]+' giliran';
+ if(g.coins[c]<CARDS[k][1])return'Koin tidak cukup';
+ return'';
+}
+function result(g){
+ const ch=new Chess(g.fen),key=f=>f.split(' ').slice(0,4).join(' ');
+ if(ch.in_checkmate())return'Skakmat! '+(ch.turn()==='w'?'Hitam':'Putih')+' menang.';
+ if(ch.in_stalemate())return'Remis: stalemate.';
+ if(g.stack.filter(s=>key(s.fen)===key(g.fen)).length>=2)return'Remis: posisi berulang tiga kali.';
+ if(ch.in_draw())return'Remis: materi tidak cukup atau aturan 50 langkah.';
+ return'';
+}
+function doMove(g,c,from,to,promo){
+ const ch=new Chess(g.fen);if(g.over||ch.turn()!==c)return null;
+ const before=snap(g),m=ch.move({from,to,promotion:['q','r','b','n'].includes(promo)?promo:'q'});
+ if(!m)return null;
+ const n=clone(g);n.stack.push(before);
+ const drop=s=>{delete n.armor[s];delete n.bomb[s]};
+ const shift=(a,b)=>{for(const x of [n.armor,n.bomb])if(x[a]){x[b]=x[a];delete x[a]}};
+ if(m.captured){const s=m.flags.includes('e')?to[0]+from[1]:to;n.dead[other(c)].push({t:m.captured,s});drop(s)}
+ shift(from,to);if(m.promotion)delete n.bomb[to];
+ if(/[kq]/.test(m.flags)){const y=from[1],k=m.flags.includes('k');shift((k?'h':'a')+y,(k?'f':'d')+y)}
+ n.coins[c]+=m.captured?4:1;
+ for(const k in n.cd[c])if(n.cd[c][k])n.cd[c][k]--;
+ for(const s in n.armor)if(n.armor[s].c!==c&&!--n.armor[s].t)delete n.armor[s];
+ if(n.bar[other(c)])n.bar[other(c)]--;
+ n.fen=ch.fen();n.used=false;n.last=[from,to];n.log.push((c==='w'?'Putih: ':'Hitam: ')+m.san);
+ n.over=result(n);return n;
+}
+
+// ===== Jaringan & state =====
+const $=id=>document.getElementById(id), PREFIX='superchess-v1-';
+let peer,conn,isHost,me,code,P,G,hand=[],sel=null,mode=null,seen=0,timers=[],solo=false,level=2;
+const esc=s=>String(s).replace(/[&<>"']/g,x=>'&#'+x.charCodeAt(0)+';');
+const show=id=>document.querySelectorAll('.screen').forEach(e=>e.classList.toggle('on',e.id===id));
+let tt;function toast(t){$('toast').textContent=t;$('toast').style.display='block';clearTimeout(tt);tt=setTimeout(()=>$('toast').style.display='none',3500)}
+const myName=()=>$('name').value.trim().slice(0,16)||'Pemain';
+const player=n=>({name:n,ready:false,cards:[]});
+const send=m=>{if(conn&&conn.open)conn.send(m)};
+
+function leave(msg){
+ timers.forEach(clearInterval);timers=[];
+ const old=peer;peer=conn=G=P=null;if(old)old.destroy();
+ closeModal();mode=sel=null;solo=false;show('home');$('create').disabled=$('join').disabled=false;
+ if(msg)toast(msg);
+}
+function wire(c){
+ conn=c;let seenAt=Date.now();
+ const lost=()=>{if(conn!==c)return;
+  if(isHost&&!G){conn=null;P.b=null;P.w.ready=false;sync();toast('Pemain kedua terputus')}
+  else leave('Koneksi terputus. Pertandingan dihentikan.')};
+ c.on('data',d=>{seenAt=Date.now();if(conn!==c||!d||typeof d!=='object')return;
+  if(isHost)handle('b',d);else if(d.t==='state'){P=d.p;G=d.g;hand=d.hand;render()}else if(d.t==='no'){play('error');(P?toast:leave)(String(d.m))}});
+ c.on('close',lost);c.on('error',lost);
+ timers.forEach(clearInterval);
+ timers=[setInterval(()=>{send({t:'ping'});if(Date.now()-seenAt>20000){c.close();lost()}},2000)];
+}
+function host(tries=0){
+ code=String(Math.floor(100000+Math.random()*900000));
+ isHost=true;me='w';const p=peer=new Peer(PREFIX+code);
+ p.on('open',()=>{P={w:player(myName()),b:null};G=null;sync()});
+ p.on('connection',c=>c.on('open',()=>{
+  if(conn||G){c.send({t:'no',m:'Ruangan sudah penuh'});setTimeout(()=>c.close(),500);return}
+  wire(c)}));
+ p.on('error',e=>{if(peer!==p)return;
+  if(e.type==='unavailable-id'&&tries<5){p.destroy();host(tries+1)}
+  else if(!P)leave('Gagal membuat ruangan: '+e.type);else toast('Gangguan server: '+e.type)});
+}
+function join(){
+ const id=$('joinCode').value.trim();
+ if(!/^\d{6}$/.test(id)){$('create').disabled=$('join').disabled=false;return toast('Masukkan 6 digit kode')}
+ isHost=false;me='b';code=id;const p=peer=new Peer();
+ p.on('open',()=>{const c=p.connect(PREFIX+id,{reliable:true});wire(c);c.on('open',()=>send({t:'hello',name:myName()}))});
+ p.on('error',e=>{if(peer===p&&!P)leave(e.type==='peer-unavailable'?'Ruangan tidak ditemukan':'Gagal terhubung: '+e.type)});
+ setTimeout(()=>{if(peer===p&&!P)leave('Waktu koneksi habis. Periksa kode dan jaringan.')},15000);
+}
+
+// ===== Bot =====
+const VAL={p:100,n:320,b:330,r:500,q:900,k:0};
+const randomCards=()=>Object.keys(CARDS).sort(()=>Math.random()-.5).slice(0,5);
+function startSolo(){
+ solo=true;isHost=true;me='w';conn=null;level=+$('level').value;G=null;
+ P={w:player(myName()),b:{name:'Bot',ready:true,cards:randomCards()}};sync();
+}
+function score(ch){ // nilai posisi dari sudut pemain yang akan melangkah
+ let v=0;
+ for(const s of SQ){const p=ch.get(s);if(!p)continue;const [x,y]=xy(s);
+  let n=VAL[p.type];
+  if(p.type==='p')n+=(p.color==='w'?y-1:6-y)*8;
+  else if(p.type!=='k')n+=(7-Math.abs(x-3.5)-Math.abs(y-3.5))*6;
+  v+=p.color===ch.turn()?n:-n}
+ return v;
+}
+function search(ch,d,a,b){
+ if(ch.in_checkmate())return -1e5-d;
+ let list=ch.moves();
+ if(!list.length)return 0;
+ if(d<=0){ // di ujung pencarian hanya lanjutkan pertukaran bidak
+  const stand=score(ch);if(level<2||d<=-2||stand>=b)return stand;
+  a=Math.max(a,stand);list=list.filter(m=>m.includes('x'));
+ }
+ list.sort((x,y)=>y.includes('x')-x.includes('x'));
+ for(const m of list){ch.move(m);const v=-search(ch,d-1,-b,-a);ch.undo();if(v>=b)return v;a=Math.max(a,v)}
+ return a;
+}
+function bestMove(fen){
+ const ch=new Chess(fen);let best,top=-Infinity;
+ for(const m of ch.moves({verbose:true})){
+  ch.move(m);const v=-search(ch,level-1,-Infinity,Infinity)+Math.random()*(level<2?150:12);ch.undo();
+  if(v>top){top=v;best=m}
+ }
+ return best;
+}
+function botCard(){
+ const k=[...P.b.cards,'boom'].filter(k=>!why(G,P.b.cards,'b',k)).sort(()=>Math.random()-.5);
+ const value=n=>-score(new Chess(n.fen.replace(' b ',' w '))); // untung bagi hitam
+ for(const c of k){
+  const options=[];
+  for(const a of targets(G,'b',c==='rewind'?'armor':c)){
+   if(c==='rewind')break;
+   const b=c==='swap'||c==='respawn'?targets(G,'b',c,a):[undefined];
+   b.forEach(x=>options.push({a,b:x}));
+  }
+  if(c==='rewind'){const n=apply(G,'b',c);if(n&&value(n)>value(G)+200)return{k:c}}
+  if(!options.length)continue;
+  const ch=new Chess(G.fen);
+  const rate=o=>c==='armor'?VAL[ch.get(o.a).type]:value(apply(G,'b',c,o.a,o.b))+Math.random();
+  const best=options.map(o=>[rate(o),o]).sort((x,y)=>y[0]-x[0])[0];
+  if(c==='swap'&&best[0]<value(G)+60)continue;
+  return{k:c,...best[1]};
+ }
+}
+function botTurn(g){
+ if(!solo||G!==g||G.over||new Chess(G.fen).turn()!=='b')return;
+ if(!G.used&&Math.random()<.4){const c=botCard();if(c)return handle('b',{t:'card',...c})}
+ const m=bestMove(G.fen);if(m)handle('b',{t:'move',from:m.from,to:m.to,promo:m.promotion});
+}
+
+// ===== Host: satu-satunya penentu state =====
+function sync(){
+ const pub=x=>x&&{name:x.name,ready:x.ready};
+ send({t:'state',p:{w:pub(P.w),b:pub(P.b)},g:G,hand:P.b?P.b.cards:[]});
+ hand=P.w.cards;render();
+ if(solo&&G&&!G.over&&new Chess(G.fen).turn()==='b'){const g=G;setTimeout(()=>botTurn(g),900)}
+}
+function reject(c,m){if(c==='w'){toast(m);play('error')}else send({t:'no',m})}
+function handle(c,d){
+ if(!P)return;
+ if(d.t==='hello'&&c==='b'&&!P.b&&!G){P.b=player(String(d.name||'Pemain').slice(0,16));return sync()}
+ const pl=P[c];if(!pl)return;
+ if(d.t==='ready'&&!G){
+  const cards=Array.isArray(d.cards)?[...new Set(d.cards)]:[];
+  if(cards.length>5||!cards.every(k=>Object.keys(CARDS).includes(k)))return reject(c,'Pilihan kartu tidak sah');
+  pl.ready=!!d.ready;pl.cards=cards;return sync();
+ }
+ if(d.t==='start'&&c==='w'&&!G&&P.w.ready&&P.b&&P.b.ready){G=newGame();return sync()}
+ if(d.t==='lobby'&&G&&G.over){G=null;P.w.ready=P.b.ready=false;if(solo){P.b.ready=true;P.b.cards=randomCards()}return sync()}
+ if(!G)return;
+ if(d.t==='move'){const n=doMove(G,c,d.from,d.to,d.promo);if(!n)return reject(c,'Langkah tidak sah');G=n;return sync()}
+ if(d.t==='card'){
+  const k=d.k;if(k!=='boom'&&!Object.keys(CARDS).includes(k))return;
+  const err=why(G,pl.cards,c,k);if(err)return reject(c,err);
+  if(k==='respawn'&&!Number.isInteger(d.a))return reject(c,'Target tidak sah');
+  const n=apply(G,c,k,d.a,d.b);if(!n)return reject(c,'Target tidak sah');
+  if(k!=='boom'){n.coins[c]-=CARDS[k][1];n.cd[c][k]=CARDS[k][2]+1}
+  n.used=true;n.log.push((c==='w'?'Putih':'Hitam')+' memakai '+(k==='boom'?'ledakan Bomber':CARDS[k][0]));
+  n.over=result(n);G=n;sync();
+ }
+}
+const act=m=>isHost?handle('w',m):send(m);
+
+// ===== Suara (dibuat langsung dengan Web Audio) =====
+let audio,muted=false;
+function unlock(){const A=window.AudioContext||window.webkitAudioContext;if(!A)return;audio=audio||new A();if(audio.state==='suspended')audio.resume()}
+function tone(freq,dur,type='sine',delay=0,vol=.2,end=freq){
+ if(muted||!audio)return;
+ const t=audio.currentTime+delay,o=audio.createOscillator(),v=audio.createGain();
+ o.type=type;o.frequency.setValueAtTime(freq,t);o.frequency.exponentialRampToValueAtTime(end,t+dur);
+ v.gain.setValueAtTime(vol,t);v.gain.exponentialRampToValueAtTime(.001,t+dur);
+ o.connect(v);v.connect(audio.destination);o.start(t);o.stop(t+dur);
+}
+const seq=(notes,type,gap=.1)=>notes.forEach((n,i)=>tone(n,.18,type,i*gap));
+const SFX={
+ click:()=>tone(660,.05,'sine',0,.08),
+ move:()=>tone(220,.09,'triangle',0,.35,110),
+ capture:()=>{tone(320,.15,'square',0,.18,70);tone(140,.2,'triangle',.04,.3,50)},
+ check:()=>seq([880,660,880],'square',.12),
+ card:()=>seq([523,659,784,1047],'sine',.07),
+ boom:()=>{tone(160,.6,'sawtooth',0,.4,30);tone(90,.7,'square',.05,.2,30)},
+ start:()=>seq([392,523,659,784],'triangle'),
+ win:()=>seq([523,659,784,1047,784,1047],'triangle',.13),
+ lose:()=>seq([392,330,262,196],'triangle',.18),
+ draw:()=>seq([440,440],'sine',.2),
+ error:()=>tone(150,.18,'sawtooth',0,.12)
+};
+const play=n=>SFX[n]();
+function moveSound(t){
+ if(G.over)return play(G.over.startsWith('Remis')?'draw':G.over.includes((me==='w'?'Putih':'Hitam')+' menang')?'win':'lose');
+ if(t.includes('ledakan'))play('boom');else if(t.includes('memakai'))play('card');
+ else if(/[+#]/.test(t))play('check');else play(t.includes('x')?'capture':'move');
+}
+
+// ===== Tampilan =====
+let picks=[];
+function render(){
+ sel=null;mode=null;closeModal();
+ if(!G){seen=0;show('lobby');return renderLobby()}
+ if(!$('game').classList.contains('on'))play('start');
+ show('game');renderGame();
+ const ch=new Chess(G.fen);
+ if(G.log.length!==seen){seen=G.log.length;if(seen)moveSound(G.log[seen-1]);if(G.over)toast(G.over);else if(ch.in_check())toast('Skak! King '+(ch.turn()==='w'?'putih':'hitam')+' terancam')}
+}
+function renderLobby(){
+ const mine=P[me],locked=mine&&mine.ready;
+ $('code').textContent=solo?'':code;$('codeLabel').textContent=solo?'Lawan bot, kartunya dipilih acak':'Kode ruangan';
+ $('players').innerHTML=['w','b'].map(c=>{const p=P[c];return `<div>${c==='w'?(solo?'♔ Kamu':'♔ Host'):(solo?'♚ Bot':'♚ Tamu')}: ${p?esc(p.name)+' 🟢 terhubung, '+(p.ready?'Ready ✅':'memilih kartu'):'⚪ menunggu pemain…'}</div>`}).join('');
+ $('count').textContent=picks.length;
+ $('pick').innerHTML=Object.entries(CARDS).map(([k,v])=>`<button class="card ${picks.includes(k)?'sel':''}" data-k="${k}" ${locked?'disabled':''}><b>${v[0]}</b> <span style="color:var(--gold)">🪙${v[1]}</span><small>${v[3]} Cooldown ${v[2]} giliran.</small></button>`).join('');
+ $('ready').textContent=locked?'Batal Ready':'Ready';
+ $('start').style.display=isHost?'':'none';
+ $('start').disabled=!(P.w&&P.w.ready&&P.b&&P.b.ready);
+}
+function renderGame(){
+ const ch=new Chess(G.fen),turn=ch.turn(),check=ch.in_check()?kingSq(ch,turn):'';
+ let tg=[],moves=[];
+ if(mode)tg=mode.a===undefined?targets(G,me,mode.k):targets(G,me,mode.k,mode.a);
+ if(sel)moves=ch.moves({square:sel,verbose:true}).map(m=>m.to);
+ $('board').innerHTML=(me==='w'?SQ:[...SQ].reverse()).map(s=>{
+  const p=ch.get(s),[x,y]=xy(s);
+  const cls=['sq',(x+y)%2?'':'d',G.last.includes(s)?'last':'',sel===s||(mode&&mode.a===s)?'sel':'',moves.includes(s)?'mv':'',tg.includes(s)?'tg':'',check===s?'chk':''].join(' ');
+  const badge=(G.armor[s]?'🛡️':'')+(G.bomb[s]?'💣':'')+(p&&p.type==='k'&&G.bar[p.color]?'🔰':'');
+  return `<div class="${cls}" data-s="${s}">${p?`<span class="${p.color}">${ICON[p.type]}\uFE0E</span>`:''}<span class="badge">${badge}</span></div>`}).join('');
+ $('who').innerHTML=['w','b'].map(c=>`${c==='w'?'♔':'♚'} ${esc(P[c].name)}${c===me?' (kamu)':''}`).join('<br>');
+ $('coin').textContent='🪙 '+G.coins[me];
+ $('turn').textContent=G.over||(turn===me?'Giliranmu':'Giliran '+P[turn].name);
+ $('status').innerHTML=`<p>${esc(G.over||(check?'Skak!':'Pertandingan berlangsung'))}</p><p style="color:var(--mut)">Kamu bermain ${me==='w'?'putih':'hitam'}. Maks. 1 kartu per giliran, sebelum melangkah.</p>`;
+ $('log').innerHTML=G.log.map(t=>`<li>${esc(t)}</li>`).join('');$('log').scrollTop=1e6;
+ $('rematch').style.display=G.over?'':'none';
+ const bar=$('bar');bar.style.display=mode?'block':'none';
+ if(mode){
+  const name=mode.k==='boom'?'Ledakkan Bomber':CARDS[mode.k][0];
+  let h=`<b>${name}</b>: pilih ${mode.a!==undefined?'tujuan':'target'} yang menyala. `;
+  if(mode.k==='respawn'&&mode.a===undefined)h=`<b>${name}</b>: pilih bidak gugur. `+tg.map(i=>`<button data-d="${i}">${ICON[G.dead[me][i].t]}\uFE0E</button>`).join(' ')+' ';
+  bar.innerHTML=h+'<button data-cancel>Batal</button>';
+ }
+}
+const closeModal=()=>$('modal').style.display='none';
+function modal(html){$('mbody').innerHTML=html;$('modal').style.display='flex'}
+function openHelp(){
+ const list=a=>'<ul style="padding-left:20px">'+a.map(t=>'<li>'+t+'</li>').join('')+'</ul>';
+ modal('<h2>Cara bermain</h2><h3>Memulai</h3>'+list([
+  '<b>Singleplayer:</b> isi nama, pilih tingkat bot, lalu Pilih Kartu.',
+  '<b>Multiplayer:</b> satu pemain Buat Ruangan, temannya memasukkan kode 6 digit lalu Gabung Ruangan.',
+  'Pilih maksimal 5 kartu, tekan Ready, lalu host menekan Mulai Pertandingan.'])
+ +'<h3>Saat bertanding</h3>'+list([
+  'Putih (host) jalan dulu. Klik bidakmu, lalu klik kotak bertitik.',
+  'Aturan catur standar. Menang dengan skakmat.',
+  'Koin awal 100. Setiap langkah +1, menangkap bidak mendapat tambahan +3.'])
+ +'<h3>Memakai kartu</h3>'+list([
+  'Tekan tombol Kartu di giliranmu, lalu Gunakan.',
+  'Klik target yang menyala. Swap butuh dua bidak, Respawn butuh bidak gugur dan kotak kosong. Tekan Batal untuk membatalkan.',
+  'Maksimal 1 kartu per giliran, sebelum melangkah. Koin dipotong saat kartu dipakai.',
+  'Cooldown adalah jumlah giliranmu sebelum kartu bisa dipakai lagi.',
+  'Kartu tidak boleh langsung memberi skak dan tidak bisa membatalkan skakmat.'])
+ +'<h3>Daftar kartu</h3>'+Object.values(CARDS).map(v=>`<div class="box"><b>${v[0]}</b> <span style="color:var(--gold)">🪙${v[1]}</span><br><small>${v[3]} Cooldown ${v[2]} giliran.</small></div>`).join('')
+ +'<button class="pri" data-close>Tutup</button>');
+ $('mbody').parentNode.scrollTop=0;$('mbody').scrollTop=0;
+}
+function openCards(){
+ const item=(k,title,desc,err)=>`<div class="row box"><div style="flex:1"><b>${title}</b><br><small>${desc}${err?' <b>('+err+')</b>':''}</small></div><button class="pri" data-use="${k}" ${err?'disabled':''}>Gunakan</button></div>`;
+ const check=k=>why(G,hand,me,k)||(targets(G,me,k).length||(k==='rewind'&&apply(G,me,k))?'':'Tidak ada target sah');
+ let h=hand.map(k=>item(k,CARDS[k][0]+' 🪙'+CARDS[k][1],CARDS[k][3],k==='rewind'?why(G,hand,me,k)||(apply(G,me,k)?'':'Belum bisa dipakai'):check(k))).join('')||'<p>Kamu tidak memilih kartu.</p>';
+ if(Object.values(G.bomb).includes(me))h+=item('boom','💣 Ledakkan Bomber','Gratis. Pawn bomber ikut gugur.',check('boom'));
+ modal('<h2>Kartumu</h2>'+h+'<button data-close>Tutup</button>');
+}
+function useCard(a,b){act({t:'card',k:mode.k,a,b});mode=null;renderGame()}
+function clickSquare(s){
+ if(!G||G.over)return;
+ const ch=new Chess(G.fen),p=ch.get(s);
+ if(mode){
+  const two=mode.k==='swap'||mode.k==='respawn';
+  if(mode.a===undefined){
+   if(mode.k==='respawn'||!targets(G,me,mode.k).includes(s))return toast('Target tidak sah'),play('error');
+   if(two){mode.a=s;return renderGame()}
+   return useCard(s);
+  }
+  if(!targets(G,me,mode.k,mode.a).includes(s))return toast('Target tidak sah');
+  return useCard(mode.a,s);
+ }
+ if(ch.turn()!==me)return;
+ if(sel){
+  const m=ch.moves({square:sel,verbose:true}).filter(m=>m.to===s);
+  if(m.length){
+   const from=sel;sel=null;
+   if(m[0].promotion)return modal('<h2>Promosi Pawn</h2><div class="row">'+['q','r','b','n'].map(t=>`<button style="font-size:40px" data-promo="${t}" data-from="${from}" data-to="${s}">${ICON[t]}\uFE0E</button>`).join('')+'</div><button data-close>Batal</button>');
+   act({t:'move',from,to:s});return renderGame();
+  }
+ }
+ sel=p&&p.color===me?s:null;if(sel)play('click');renderGame();
+}
+
+// ===== Event =====
+document.addEventListener('click',e=>{
+ const el=e.target.closest('button,.sq');if(!el||el.disabled)return;
+ const d=el.dataset;
+ unlock();
+ if(el.id==='snd'){muted=!muted;el.textContent=muted?'🔇 Senyap':'🔊 Suara';return play('click')}
+ if(el.tagName==='BUTTON')play('click');
+ if(el.id==='mSingle'||el.id==='mMulti'){
+  const one=el.id==='mSingle';$('modes').hidden=true;$('form').hidden=false;
+  $('fSingle').hidden=$('solo').hidden=!one;['create','join','joinCode'].forEach(i=>$(i).hidden=one);
+ }
+ else if(el.id==='back'){$('modes').hidden=false;$('form').hidden=true}
+ else if(el.id==='solo'){if(!window.Chess)return toast('Library gagal dimuat. Periksa internet.');picks=[];startSolo()}
+ else if(el.id==='create'||el.id==='join'){
+  if(!window.Peer||!window.Chess)return toast('Library gagal dimuat. Periksa internet.');
+  $('create').disabled=$('join').disabled=true;picks=[];el.id==='create'?host():join();
+ }
+ else if(el.classList.contains('leave'))leave();
+ else if(d.k){const i=picks.indexOf(d.k);if(i>=0)picks.splice(i,1);else if(picks.length<5)picks.push(d.k);else toast('Maksimal 5 kartu');renderLobby()}
+ else if(el.id==='ready')act({t:'ready',ready:!P[me].ready,cards:picks});
+ else if(el.id==='start')act({t:'start'});
+ else if(el.id==='rematch')act({t:'lobby'});
+ else if(el.id==='open'){sel=mode=null;renderGame();openCards()}
+ else if(el.id==='help')openHelp();
+ else if('close' in d){closeModal();if(G)renderGame()}
+ else if(d.use){closeModal();mode={k:d.use};if(d.use==='rewind')useCard();else renderGame()}
+ else if('cancel' in d){mode=null;renderGame()}
+ else if(d.d){mode.a=+d.d;renderGame()}
+ else if(d.promo){closeModal();act({t:'move',from:d.from,to:d.to,promo:d.promo})}
+ else if(d.s)clickSquare(d.s);
+});
+</script>
+</body>
+</html>
